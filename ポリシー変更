@@ -1,0 +1,51 @@
+#!/bin/bash
+
+DB_USER="TISUSE"
+NEW_PASS="TISUSE"
+ROOT_PASS="msr-mbsd5650"
+
+CHECK_USER_SQL="SELECT User, Host, authentication_string, Plugin, password_last_changed FROM mysql.user WHERE User='${DB_USER}';"
+CHECK_POLICY_SQL="SHOW VARIABLES LIKE 'validate_password%';"
+
+echo "□ 1. 変更前のユーザー状態・ポリシー確認 □"
+mysql -u root -p"${ROOT_PASS}" -e "${CHECK_USER_SQL} ${CHECK_POLICY_SQL}" 2>/dev/null
+
+echo "□ 2. パスワードポリシーを一時的に緩和 □"
+mysql -u root -p"${ROOT_PASS}" <<EOF 2>/dev/null
+SET GLOBAL validate_password.policy = 'LOW';
+SET GLOBAL validate_password.length = 7;
+SET GLOBAL validate_password.check_user_name = 'OFF';
+EOF
+
+if [ $? -ne 0 ]; then
+    echo "【失敗】パスワードポリシーの緩和中にエラーが発生しました。"
+    exit 1
+fi
+
+mysql -u root -p"${ROOT_PASS}" -e "${CHECK_POLICY_SQL}" 2>/dev/null
+
+echo "□ 3. パスワードを元に戻す（${DB_USER}） □"
+mysql -u root -p"${ROOT_PASS}" <<EOF 2>/dev/null
+ALTER USER '${DB_USER}'@'%' IDENTIFIED BY '${NEW_PASS}';
+ALTER USER '${DB_USER}'@'localhost' IDENTIFIED BY '${NEW_PASS}';
+EOF
+ALTER_RESULT=$?
+
+echo "□ 4. パスワードポリシーを元の設定に復元 □"
+mysql -u root -p"${ROOT_PASS}" <<EOF 2>/dev/null
+SET GLOBAL validate_password.policy = 'MEDIUM';
+SET GLOBAL validate_password.length = 8;
+SET GLOBAL validate_password.check_user_name = 'ON';
+EOF
+RESTORE_RESULT=$?
+
+mysql -u root -p"${ROOT_PASS}" -e "${CHECK_POLICY_SQL}" 2>/dev/null
+
+echo "□ 5. 結果判定 □"
+if [ ${ALTER_RESULT} -eq 0 ] && [ ${RESTORE_RESULT} -eq 0 ]; then
+    mysql -u root -p"${ROOT_PASS}" -e "${CHECK_USER_SQL}" 2>/dev/null
+    echo "【成功】パスワードの切り戻しとポリシーの復元が完了しました。"
+else
+    echo "【失敗】処理中にエラーが発生しました。（ALTER_USER終了コード: ${ALTER_RESULT}, ポリシー復元終了コード: ${RESTORE_RESULT}）"
+    exit 1
+fi
