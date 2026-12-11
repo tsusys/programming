@@ -1,0 +1,23 @@
+grep -E "^$(date '+%Y-%m-%d')T(0[78]:|09:00:00)" /var/log/squid/access.log | awk '{print $8}' | cut -d/ -f3 | sort | uniq -c | sort -nr | head -n 5
+grep -E "^$(date '+%Y-%m-%d' -d 'yesterday')T(0[78]:|09:00:00)" /var/log/squid/access.log | awk '{print $8}' | cut -d/ -f3 | sort | uniq -c | sort -nr | head -n 5
+
+
+
+grep -cE "^2026-12-11T(0[78]:|09:00:00)" /var/log/squid/access.log
+
+
+grep -cE "^2026-12-10T(0[78]:|09:00:00)" /var/log/squid/access.log
+
+
+grep -E "^$(date '+%Y-%m-%d')T(0[89]:|10:00:00)" logs_current_access.log | head -n 5 | awk '{gsub(/^https?:\/\//, "", $11); gsub(/[:\/].*/, "", $11); print $11}'
+
+grep -E "^$(date '+%Y-%m-%d')T(0[89]:|10:00:00)" <ログファイルパス> | head -n 5 | awk '{gsub(/^https?:\/\//, "", $11); gsub(/[:\/].*/, "", $11); print $11}'
+grep -E "^$(date '+%Y-%m-%d')T(0[89]:|10:00:00)" logs_current_access.log | awk '{for(i=1;i<=NF;i++){if($i~/^(CONNECT|GET|POST|HEAD|PUT|DELETE|OPTIONS)$/){domain=$(i+1); gsub(/^https?:\/\//,"",domain); gsub(/[:\/].*/,"",domain); print domain; break}}}' | sort | uniq -c | sort -nr | head -n 5
+
+
+zgrep -hE "^$(date '+%Y-%m-%d')T(0[89]:|10:00:00)" access.log.$(date '+%Y%m%d').log.gz logs_current_access.log | awk '{for(i=1;i<=NF;i++){if($i~/^(CONNECT|GET|POST|HEAD|PUT|DELETE|OPTIONS)$/){domain=$(i+1); gsub(/^https?:\/\//,"",domain); gsub(/[:\/].*/,"",domain); print domain; break}}}' | sort | uniq -c | sort -nr | head -n 5
+
+abc
+
+
+
