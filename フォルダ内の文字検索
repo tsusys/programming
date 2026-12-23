@@ -1,0 +1,26 @@
+$dir = "C:\Users\tsasak\MBSD\MGSP技術／運用 - General\Technology\43_CloudサポートOS比較検討\50013"
+$key = "切り替えタイミング"
+$exts = @(".txt",".log",".cfg",".conf",".csv",".json",".xml",".ps1",".sh",".sql",".md")
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+# テキスト系（UTF-8 / Shift_JIS 両対応でざっくり確認）
+Get-ChildItem -LiteralPath $dir -Recurse -File | Where-Object { $exts -contains $_.Extension.ToLower() } | ForEach-Object {
+    $m = Select-String -LiteralPath $_.FullName -SimpleMatch $key -ErrorAction SilentlyContinue
+    if ($m) { $m | Select-Object Path, LineNumber, Line }
+}
+
+# xlsx（UTF-8明示 + 共有読み取り）
+Get-ChildItem -LiteralPath $dir -Recurse -File -Filter "*.xlsx" | ForEach-Object {
+    $f = $_; $fs = $null; $z = $null
+    try {
+        $fs = [IO.File]::Open($f.FullName, 'Open', 'Read', 'ReadWrite')
+        $z  = New-Object IO.Compression.ZipArchive($fs, 'Read', $false)
+        $hit = $z.Entries.Where({ $_.FullName -like "xl/*.xml" }).Where({
+            $sr = New-Object IO.StreamReader($_.Open(), [Text.Encoding]::UTF8)
+            $t  = $sr.ReadToEnd(); $sr.Close()
+            $t.IndexOf($key, [StringComparison]::OrdinalIgnoreCase) -ge 0
+        })
+        if ($hit) { "HIT: $($f.FullName)" }
+    } catch { "ERR: $($f.Name) -> $($_.Exception.Message)" }
+    finally { if ($z) { $z.Dispose() }; if ($fs) { $fs.Dispose() } }
+}
