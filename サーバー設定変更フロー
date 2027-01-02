@@ -1,0 +1,26 @@
+#!/bin/bash
+
+# 1. 対象ファイルと探す文字を決める
+TARGET="/home/tsu77/Test/abcabc.txt"
+KEYWORD="TISUSER"
+
+# 2. ファイルがあるか確認する（なければ終了）
+if [ ! -f "${TARGET}" ]; then
+    echo "ファイルがありません: ${TARGET}"
+    exit 1
+fi
+
+# 3. バックアップ（.bak）を作る
+if cp "${TARGET}" "${TARGET}.bak"; then
+    echo "バックアップを作成しました: ${TARGET}.bak"
+else
+    echo "バックアップに失敗しました"
+    exit 1
+fi
+
+# 4. 中に特定の文字があるか調べる
+if grep -q "${KEYWORD}" "${TARGET}"; then
+    echo "キーワード「${KEYWORD}」が見つかりました"
+else
+    echo "キーワード「${KEYWORD}」は見つかりませんでした"
+fi
